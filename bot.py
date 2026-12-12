@@ -1,60 +1,85 @@
+import kurikit
 import os
-import time
-from datetime import datetime, timedelta
-from pyrogram.types import Message, InlineKeyboardButton, InlineKeyboardMarkup, CallbackQuery
-from pyrogram import filters, Client, errors, enums
-from pyrogram.errors import UserNotParticipant
-from pyrogram.errors.exceptions.flood_420 import FloodWait
-from database import add_user, add_group, all_users, all_groups, users, remove_user
-from config import config
+import asyncio
+import aiohttp
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from pyrogram import Client
 from aiohttp import web
-from route import web_server
-import pyrogram.utils
-import random, asyncio
+from config import API_ID, API_HASH, BOT_TOKEN, ADMIN, LOG_CHANNEL, PING_URL
 
-pyrogram.utils.MIN_CHANNEL_ID = -1002822095762
-SUPPORT_CHAT = os.environ.get("SUPPORT_CHAT", "@botskingdomschat")
+routes = web.RouteTableDef()
 
-PORT = Config.PORT
+@routes.get("/", allow_head=True)
+async def root_route(request):
+    return web.Response(text="<h3 align='center'><b>I am Alive</b></h3>", content_type='text/html')
 
-app = Client(
-    "approver",
-    api_id=config.API_ID,
-    api_hash=config.API_HASH,
-    bot_token=config.BOT_TOKEN
-)
-self.start_time = time.time()
+async def web_server():
+    app = web.Application(client_max_size=30_000_000)
+    app.add_routes(routes)
+    return app
 
-    async def start(self):
-        await super().start()
-        me = await self.get_me()
-        self.mention = me.mention
-        self.username = me.username
-        self.uptime = Config.BOT_UPTIME
-        if Config.WEBHOOK:
-            app = web.AppRunner(await web_server())
-            await app.setup()
-            await web.TCPSite(app, "0.0.0.0", PORT).start()
-        print(f"{me.first_name} Is Started.....✨️")
-        uptime_seconds = int(time.time() - self.start_time)
-        uptime_string = str(timedelta(seconds=uptime_seconds))
-        for chat_id in [Config.LOG_CHANNEL, SUPPORT_CHAT]:
+async def keep_alive():
+    if not PING_URL:
+        return
+    timeout = aiohttp.ClientTimeout(total=15)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        while True:
             try:
-                curr = datetime.now(timezone("Asia/Kolkata"))
-                date = curr.strftime('%d %B, %Y')
-                time_str = curr.strftime('%I:%M:%S %p')
-                await self.send_photo(
-                    chat_id=chat_id,
-                    photo=Config.START_PIC,
-                    caption=(
-                        "**I ʀᴇsᴛᴀʀᴛᴇᴅ ᴀɢᴀɪɴ !**\n\n"
-                        f"ɪ ᴅɪᴅɴ'ᴛ sʟᴇᴘᴛ sɪɴᴄᴇ​: `{uptime_string}`"
-                    ),
-                    reply_markup=InlineKeyboardMarkup(
-                        [[InlineKeyboardButton("ᴜᴘᴅᴀᴛᴇs", url="https://t.me/botskingdoms")]]
-                    )
-                )
+                async with session.get(PING_URL) as resp:
+                    print(f"Keep-alive: {resp.status}")
             except Exception as e:
-                print(f"Failed to send message in chat {chat_id}: {e}")
+                print(f"Keep-alive error: {e}")
+            await asyncio.sleep(300)
 
-Bot().run()
+class Bot(Client):
+    def __init__(self):
+        super().__init__(
+            "techifybots",
+            api_id=API_ID,
+            api_hash=API_HASH,
+            bot_token=BOT_TOKEN,
+            plugins=dict(root="TechifyBots"),
+            workers=200,
+            sleep_threshold=15
+        )
+
+    async def start(self, *args, **kwargs):
+        app = web.AppRunner(await web_server())
+        await app.setup()
+        try:
+            await web.TCPSite(app, "0.0.0.0", int(os.getenv("PORT", 8080))).start()
+            print("Web server started.")
+            if PING_URL:
+                asyncio.create_task(keep_alive())
+        except Exception as e:
+            print(f"Web server error: {e}")
+        await super().start(*args, **kwargs)
+        me = await self.get_me()
+        from TechifyBots.admin import delete_worker
+        self.delete_task = asyncio.create_task(delete_worker(self))
+        print(f"Bot Started as {me.first_name}")
+        if isinstance(ADMIN, int):
+            try:
+                await self.send_message(ADMIN, f"**{me.first_name} is started...**")
+            except Exception as e:
+                print(f"Error sending message to admin: {e}")
+        if LOG_CHANNEL:
+            try:
+                now = datetime.now(ZoneInfo("Asia/Kolkata"))
+                msg = (
+                    f"**{me.mention} is restarted!**\n\n"
+                    f"📅 Date : `{now.strftime('%d %B, %Y')}`\n"
+                    f"⏰ Time : `{now.strftime('%I:%M:%S %p')}`\n"
+                    f"🌐 Timezone : `Asia/Kolkata`"
+                )
+                await self.send_message(LOG_CHANNEL, msg)
+            except Exception as e:
+                print(f"Error sending to LOG_CHANNEL: {e}")
+
+    async def stop(self, *args, **kwargs):
+        await super().stop(*args, **kwargs)
+        print("Bot stopped.")
+
+if __name__ == "__main__":
+    Bot().run()

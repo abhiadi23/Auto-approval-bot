@@ -1,30 +1,20 @@
-import os, time
-from os import path, getenv
+import os
+import requests
+from typing import List
 
-class Config:
-    API_ID = int(getenv("API_ID", ""))
-    API_HASH = getenv("API_HASH", "")
-    BOT_TOKEN = getenv("BOT_TOKEN", "")
-    PORT = os.environ.get("PORT", "8080")
-    WEBHOOK = bool(os.environ.get("WEBHOOK", "True"))
-    
-   # Your other confgs 
-    BOT_UPTIME  = time.time()
-    ADMIN_URL = "https://t.me/botskingdoms"
-    START_PIC   = os.environ.get("START_PIC", "https://ibb.co/DH3N4Lyr")
-    LOG_CHANNEL = int(os.environ.get("LOG_CHANNEL", ""))
-    FORCE_SUB   = os.environ.get("FORCE_SUB", "") 
-    FSUB_PIC = os.environ.get("FSUB_PIC", "")
-    
-    
-    # Admin Or Owner Id Below
-    SUDO = list(map(int, getenv("SUDO", "").split()))
-    MONGO_URI = getenv("MONGO_URI", "")
-
-#--------------------------------------------
-HELP_TXT = "<b><blockquote>Iᴀᴍ ᴀɴ Aᴜᴛᴏ Aᴘᴘʀᴏᴠᴀʟ ʙᴏᴛ ᴀɴᴅ ɴᴏᴛʜɪɴɢ ᴀɴʏ ᴍᴏʀᴇ ᴀɴᴅ ɪ ᴏɴʟʏ ᴡᴏʀᴋ ғᴏʀ ᴍʏ sᴇɴᴘᴀɪ</blockquote></b> \n\n<b><blockquote>Iғ ʏᴏᴜ ᴡᴀɴᴛ ᴏᴜʀ ʜᴇʟᴘ ᴄᴏɴᴛᴀᴄᴛ ᴀᴛ <a href=https://t.me/botskingdoms>Seishiro</a></blockquote></b>"
-ABOUT_TXT = "<b><blockquote>◈ ᴄʀᴇᴀᴛᴏʀ: <a href=https://t.me/seishiro_atanime>Seishiro</a>\n◈ ꜰᴏᴜɴᴅᴇʀ ᴏꜰ : <a href=https://t.me/seishiro_atanime>Seishiro at anime</a>\n◈ Bᴏᴛ ᴄʜᴀɴɴᴇʟ : <a href=https://t.me/+MIFq6K4VQ9tjNThl>Seishiro Bots</a>\n◈ Eɴɢ sᴜʙ/ᴅᴜʙ : <a href=https://t.me/seishiro_atanime>Seishiro at anime</a>\n◈ Hɪɴᴅɪ ᴅᴜʙ : <a href=https://t.me/seishiro_anime_is>Seishiro anime</a></blockquote></b>"
-#--------------------------------------------
-START_MSG = os.environ.get("START_MESSAGE", "<b>Bᴀᴋᴀᴀᴀ!!!....{first}\n\n<blockquote>ɪ ᴀᴍ ᴀᴜᴛᴏ ᴀᴘᴘʀᴏᴠᴀʟ ʙᴏᴛ ᴡɪᴛʜ ᴀᴅᴠᴀɴᴄᴇ ғᴇᴀᴛᴜʀᴇs ʏᴏᴜ ᴄᴀɴ ᴀᴅᴅ ᴍᴇ ɪɴ ʏᴏᴜʀ ᴄʜᴀɴɴᴇʟ ᴏʀ ɢʀᴏᴜᴘ ᴀɴᴅ ɪ ᴡɪʟʟ ᴀᴜᴛᴏᴍᴀᴛɪᴄᴀʟʟʏ ᴀᴘᴘʀᴏᴠᴇ ᴛʜᴇɪʀ ʀᴇǫᴜᴇsᴛs...!!.</blockquote></b>")
-FORCE_MSG = os.environ.get("FORCE_SUB_MESSAGE", "ʜᴇʟʟᴏ {first}\n\n<b>ᴊᴏɪɴ ᴏᴜʀ ᴄʜᴀɴɴᴇʟs ᴀɴᴅ ᴛʜᴇɴ ᴄʟɪᴄᴋ ᴏɴ ʀᴇʟᴏᴀᴅ button ᴛᴏ ɢᴇᴛ ʏᴏᴜʀ ʀᴇǫᴜᴇꜱᴛᴇᴅ ꜰɪʟᴇ.</b>")
-#--------------------------------------------
+API_ID = os.environ.get("API_ID", "")
+API_HASH = os.environ.get("API_HASH", "")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
+ADMIN = int(os.environ.get("ADMIN", "1255023013"))
+PICS: List[str] = requests.get("https://raw.githubusercontent.com/TechifyBots/TechifyBots/main/assets/pics.txt").text.split()
+LOG_CHANNEL = int(os.environ.get("LOG_CHANNEL", "-1002686843200"))
+NEW_REQ_MODE = os.environ.get("NEW_REQ_MODE", "True").lower() == "true"
+DB_URI = os.environ.get("DB_URI", "")
+DB_NAME = os.environ.get("DB_NAME", "approve")
+IS_FSUB = os.environ.get("IS_FSUB", "False").lower() == "true"  # Set "True" For Enable Force Subscribe
+AUTH_CHANNELS = list(map(int, os.environ.get("AUTH_CHANNELS", "").split())) # Add Multiple channel ids
+AUTH_REQ_CHANNELS = list(map(int, os.environ.get("AUTH_REQ_CHANNELS", "").split())) # Add Multiple channel ids
+FSUB_EXPIRE = int(os.environ.get("FSUB_EXPIRE", 2))  # minutes, 0 = no expiry
+PING_URL = os.environ.get("PING_URL", "") # Service URL for Keep-Alive
+VERSION = os.environ.get("VERSION", "3.0")
+SOURCE_CODE = os.environ.get("SOURCE_CODE", "https://github.com/TechifyBots/Auto-Approve-Bot")
